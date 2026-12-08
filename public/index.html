@@ -288,3 +288,66 @@ footer{text-align:center;padding:25px;color:#aaa}
 </script>
 </body>
 </html>
+
+<!-- NaijaClips automatic signup -->
+<form id="signup-form">
+  <input
+    id="signup-email"
+    type="email"
+    placeholder="Email address"
+    required
+  />
+
+  <input
+    id="signup-password"
+    type="password"
+    placeholder="Create password (at least 8 characters)"
+    minlength="8"
+    required
+  />
+
+  <button type="submit" id="signup-button">
+    Create Account
+  </button>
+
+  <p id="signup-message" role="status"></p>
+</form>
+
+<script>
+document
+  .getElementById("signup-form")
+  .addEventListener("submit", async function (event) {
+    event.preventDefault();
+
+    const email = document
+      .getElementById("signup-email").value.trim();
+
+    const password = document
+      .getElementById("signup-password").value;
+
+    const message = document.getElementById("signup-message");
+    const button = document.getElementById("signup-button");
+
+    button.disabled = true;
+    message.textContent = "Creating your account...";
+
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: email,
+        password: password
+      });
+
+      if (error) throw error;
+
+      message.textContent = data.session
+        ? "Welcome to NaijaClips! Your account is saved."
+        : "Signup submitted! Check your email to confirm your account.";
+
+      document.getElementById("signup-password").value = "";
+    } catch (error) {
+      message.textContent = "Signup failed: " + error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
