@@ -2,352 +2,513 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101010">
-<title>NaijaClips 🇳🇬 | Share Your Videos</title>
-<meta name="description" content="Watch and share videos with the NaijaClips community.">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#101010;color:#fff;font-family:Arial,sans-serif}
-header{background:#181818;padding:16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5;border-bottom:1px solid #333}
-.logo{font-size:23px;font-weight:bold}.logo span{color:#00d084}
-main{max-width:850px;margin:auto;padding:16px}
-.panel,.video-card{background:#1c1c1c;border:1px solid #333;border-radius:14px;padding:16px;margin-bottom:18px}
-h1{font-size:26px}h2{font-size:19px}
-p,.muted,small{color:#bdbdbd;line-height:1.5}
-input,button{font:inherit;padding:12px;border-radius:8px}
-input{display:block;width:100%;margin:8px 0 14px;background:#111;color:white;border:1px solid #444}
-button{border:0;background:#00d084;color:#07150e;font-weight:bold;cursor:pointer;margin:3px}
-.secondary{background:#333;color:white}
-button:disabled{opacity:.5}
-.status{white-space:pre-wrap;font-size:14px;margin:10px 0}
-video{width:100%;max-height:600px;background:#000;border-radius:10px}
-.video-title{font-weight:bold;font-size:18px;margin:12px 0}
-.hidden{display:none!important}
-footer{text-align:center;padding:25px;color:#aaa}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101010">
+  <title>NaijaClips 🇳🇬</title>
+  <meta name="description" content="NaijaClips — watch and share videos from Nigeria.">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101010;
+      --panel: #1d1d1d;
+      --green: #20c878;
+      --text: #fff;
+      --muted: #b9b9b9;
+      --border: #333;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, sans-serif;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px;
+      background: #151515;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand { font-size: 21px; font-weight: bold; }
+    .brand span { color: var(--green); }
+
+    main {
+      width: min(100% - 24px, 650px);
+      margin: 22px auto;
+    }
+
+    .panel, .video-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+
+    h2 { margin-top: 0; font-size: 20px; }
+
+    input, button {
+      width: 100%;
+      padding: 12px;
+      margin: 7px 0;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+
+    input {
+      color: var(--text);
+      background: #111;
+      border: 1px solid #444;
+    }
+
+    input[type="file"] { font-size: 13px; }
+
+    button {
+      cursor: pointer;
+      border: 0;
+      background: var(--green);
+      color: #06190f;
+      font-weight: bold;
+    }
+
+    button.secondary {
+      background: #333;
+      color: white;
+      border: 1px solid #555;
+    }
+
+    button:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    .muted, small { color: var(--muted); }
+    .hidden { display: none !important; }
+
+    #status {
+      padding: 10px;
+      border-radius: 8px;
+      overflow-wrap: anywhere;
+      font-size: 14px;
+    }
+
+    video {
+      display: block;
+      width: 100%;
+      max-height: 75vh;
+      background: #000;
+      border-radius: 10px;
+      margin-top: 10px;
+    }
+
+    .video-title {
+      font-size: 17px;
+      font-weight: bold;
+      margin: 12px 0 6px;
+      overflow-wrap: anywhere;
+    }
+
+    .video-date { font-size: 12px; color: var(--muted); }
+
+    footer {
+      text-align: center;
+      padding: 24px 12px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+  </style>
 </head>
+
 <body>
-<header>
-  <div class="logo">Naija<span>Clips</span> 🇳🇬</div>
-  <button class="secondary" id="refresh">Refresh</button>
-</header>
+  <header>
+    <div class="brand">🇳🇬 Naija<span>Clips</span></div>
+    <button id="logoutBtn" class="secondary hidden"
+      style="width:auto;margin:0">Log out</button>
+  </header>
 
-<main>
-  <section class="panel">
-    <h1>Welcome to NaijaClips!</h1>
-    <p>Watch, discover and share videos with our community.</p>
-    <div id="accountStatus" class="status">Connecting...</div>
-  </section>
+  <main>
+    <section class="panel" id="authPanel">
+      <h2>Welcome to NaijaClips</h2>
+      <p class="muted">Create an account or sign in to share videos.</p>
 
-  <section class="panel" id="authPanel">
-    <h2>Your account</h2>
-    <label for="email">Email address</label>
-    <input id="email" type="email" autocomplete="email" placeholder="Enter your email">
-    <label for="password">Password</label>
-    <input id="password" type="password" autocomplete="current-password" placeholder="Enter password">
-    <button id="signIn">Sign in</button>
-    <button id="signUp" class="secondary">Create account</button>
-    <button id="signOut" class="secondary hidden">Sign out</button>
-    <div id="authMessage" class="status" role="status"></div>
-  </section>
+      <form id="authForm">
+        <input id="email" type="email" placeholder="Email address"
+          autocomplete="email" required>
 
-  <section class="panel">
-    <h2>Upload a video</h2>
-    <p>Sign in before uploading. Maximum file size: 50 MB.</p>
-    <label for="title">Video title</label>
-    <input id="title" maxlength="150" placeholder="Give your video a title">
-    <label for="file">Choose video</label>
-    <input id="file" type="file" accept="video/*">
-    <button id="upload">Upload video</button>
-    <div id="uploadMessage" class="status" role="status"></div>
-  </section>
+        <input id="password" type="password" placeholder="Password"
+          autocomplete="current-password" minlength="6" required>
 
-  <section>
-    <h2>Latest public videos</h2>
-    <div id="feedMessage" class="status">Loading videos...</div>
-    <div id="feed"></div>
-  </section>
-</main>
+        <button id="loginBtn" type="submit">Sign in</button>
+        <button id="signupBtn" type="button" class="secondary">
+          Create account
+        </button>
+      </form>
+    </section>
 
-<footer>NaijaClips © <span id="year"></span> | Built for the community 🇳🇬</footer>
+    <section class="panel hidden" id="uploadPanel">
+      <h2>Upload a video</h2>
+      <p class="muted">Choose a video up to 50 MB.</p>
 
-<script>
-(() => {
-  const SUPABASE_URL = "https://lvgpfbjajxytbfyeslcx.supabase.co";
-  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_IodssB9DUB9stpFMi9rAjA_GSss5Dtn";
+      <form id="uploadForm">
+        <input id="videoTitle" type="text"
+          placeholder="Write a video caption or title" maxlength="200">
 
-  const $ = id => document.getElementById(id);
-  $("year").textContent = new Date().getFullYear();
+        <input id="videoFile" type="file"
+          accept="video/*" required>
 
-  if (!window.supabase) {
-    $("accountStatus").textContent = "Unable to load Supabase. Check your internet connection.";
-    return;
-  }
+        <button id="uploadBtn" type="submit">Upload video</button>
+      </form>
+    </section>
 
-  const db = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_PUBLISHABLE_KEY
-  );
+    <div id="status" role="status" aria-live="polite"></div>
 
-  let user = null;
-  let busy = false;
+    <section>
+      <h2>Latest public videos</h2>
+      <div id="feed">
+        <p class="muted">Loading videos...</p>
+      </div>
+      <button id="refreshBtn" class="secondary" type="button">
+        Refresh feed
+      </button>
+    </section>
+  </main>
 
-  function accountUpdate(nextUser) {
-    user = nextUser;
-    $("accountStatus").textContent = user
-      ? "Signed in: " + user.email
-      : "Browsing as a guest. Sign in to upload videos.";
-    $("signIn").classList.toggle("hidden", !!user);
-    $("signUp").classList.toggle("hidden", !!user);
-    $("signOut").classList.toggle("hidden", !user);
-  }
+  <footer>NaijaClips 🇳🇬 — Share your moments.</footer>
 
-  async function auth(mode) {
-    const email = $("email").value.trim();
-    const password = $("password").value;
+  <script>
+    (() => {
+      "use strict";
 
-    if (!email || !password) {
-      $("authMessage").textContent = "Enter your email and password.";
-      return;
-    }
+      const SUPABASE_URL =
+        "https://lvgpfbjajxytbfyeslcx.supabase.co";
 
-    $("authMessage").textContent = "Please wait...";
-    const result = mode === "signup"
-      ? await db.auth.signUp({email, password})
-      : await db.auth.signInWithPassword({email, password});
+      const SUPABASE_ANON_KEY =
+        "sb_publishable_IodssB9DUB9stpFMi9rAjA_GSss5Dtn";
 
-    if (result.error) {
-      $("authMessage").textContent = result.error.message;
-      return;
-    }
+      const BUCKET = "clips";
+      const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
-    if (mode === "signup" && !result.data.session) {
-      $("authMessage").textContent =
-        "Account created. Check your email to confirm it, then sign in.";
-    } else {
-      $("authMessage").textContent = "Account request successful.";
-    }
+      const db = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_ANON_KEY
+      );
 
-    accountUpdate(result.data.user || result.data.session?.user || null);
-  }
+      const $ = (id) => document.getElementById(id);
 
-  $("signIn").onclick = () => auth("signin");
-  $("signUp").onclick = () => auth("signup");
-
-  $("signOut").onclick = async () => {
-    const {error} = await db.auth.signOut();
-    $("authMessage").textContent = error ? error.message : "Signed out.";
-    if (!error) accountUpdate(null);
-  };
-
-  db.auth.onAuthStateChange((_event, session) => {
-    accountUpdate(session?.user || null);
-  });
-
-  async function loadFeed() {
-    $("feedMessage").textContent = "Loading public videos...";
-    $("feed").replaceChildren();
-
-    const {data, error} = await db
-      .from("videos")
-      .select("id,title,video_url,thumbnail_url,created_at")
-      .order("created_at", {ascending: false})
-      .limit(50);
-
-    if (error) {
-      $("feedMessage").textContent =
-        "Could not load videos: " + error.message +
-        ". Check the videos table and its read policy.";
-      return;
-    }
-
-    if (!data || data.length === 0) {
-      $("feedMessage").textContent =
-        "No public videos yet. Be the first to share one!";
-      return;
-    }
-
-    $("feedMessage").textContent = data.length + " video(s) found.";
-
-    data.forEach(item => {
-      if (!item.video_url) return;
-
-      const card = document.createElement("article");
-      card.className = "video-card";
-
-      const player = document.createElement("video");
-      player.controls = true;
-      player.playsInline = true;
-      player.preload = "metadata";
-      player.src = item.video_url;
-      if (item.thumbnail_url) player.poster = item.thumbnail_url;
-
-      const heading = document.createElement("div");
-      heading.className = "video-title";
-      heading.textContent = item.title || "Untitled video";
-
-      const date = document.createElement("small");
-      date.textContent = item.created_at
-        ? new Date(item.created_at).toLocaleString()
-        : "";
-
-      card.append(player, heading, date);
-      $("feed").append(card);
-    });
-  }
-
-  $("refresh").onclick = loadFeed;
-
-  $("upload").onclick = async () => {
-    if (busy) return;
-
-    if (!user) {
-      $("uploadMessage").textContent = "Please sign in first.";
-      return;
-    }
-
-    const file = $("file").files[0];
-    const title = $("title").value.trim();
-
-    if (!file) {
-      $("uploadMessage").textContent = "Choose a video first.";
-      return;
-    }
-
-    if (!file.type.startsWith("video/")) {
-      $("uploadMessage").textContent = "Choose a valid video file.";
-      return;
-    }
-
-    if (file.size > 50 * 1024 * 1024) {
-      $("uploadMessage").textContent =
-        "File exceeds 50 MB. Choose a smaller video.";
-      return;
-    }
-
-    busy = true;
-    $("upload").disabled = true;
-    $("uploadMessage").textContent = "Uploading... Please keep this page open.";
-
-    let uploadedPath = null;
-
-    try {
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      const path = user.id + "/" + crypto.randomUUID() + "-" + safeName;
-
-      const {error: storageError} = await db.storage
-        .from("clips")
-        .upload(path, file, {contentType: file.type, upsert: false});
-
-      if (storageError) throw storageError;
-      uploadedPath = path;
-
-      const {data: urlData} = db.storage.from("clips").getPublicUrl(path);
-
-      const {error: rowError} = await db.from("videos").insert({
-        user_id: user.id,
-        title: title || file.name,
-        video_url: urlData.publicUrl,
-        thumbnail_url: null
-      });
-
-      if (rowError) {
-        throw new Error(
-          "The file uploaded, but its database record failed: " +
-          rowError.message
-        );
+      function setStatus(message) {
+        $("status").textContent = message || "";
       }
 
-      $("uploadMessage").textContent = "Video published successfully!";
-      $("title").value = "";
-      $("file").value = "";
-      await loadFeed();
+      function setBusy(button, busy, label) {
+        button.disabled = busy;
+        if (busy) {
+          button.dataset.originalText = button.textContent;
+          button.textContent = label || "Please wait...";
+        } else if (button.dataset.originalText) {
+          button.textContent = button.dataset.originalText;
+          delete button.dataset.originalText;
+        }
+      }
 
-    } catch (error) {
-      $("uploadMessage").textContent =
-        "Upload failed: " + (error.message || "Unknown error") +
-        (uploadedPath
-          ? "\nThe file may already be in Storage. Check the database policy before retrying."
-          : "");
-    } finally {
-      busy = false;
-      $("upload").disabled = false;
-    }
-  };
+      function showError(prefix, error) {
+        console.error(prefix, error);
+        setStatus(prefix + ": " + (error?.message || "Unknown error"));
+      }
 
-  (async () => {
-    const {data, error} = await db.auth.getSession();
-    if (error) $("authMessage").textContent = error.message;
-    accountUpdate(data?.session?.user || null);
-    await loadFeed();
-  })();
-})();
-</script>
-</body>
-</html>
+      async function updateSessionUI() {
+        const { data, error } = await db.auth.getSession();
 
-<!-- NaijaClips automatic signup -->
-<form id="signup-form">
-  <input
-    id="signup-email"
-    type="email"
-    placeholder="Email address"
-    required
-  />
+        if (error) {
+          showError("Could not check your session", error);
+          return null;
+        }
 
-  <input
-    id="signup-password"
-    type="password"
-    placeholder="Create password (at least 8 characters)"
-    minlength="8"
-    required
-  />
+        const user = data.session?.user || null;
 
-  <button type="submit" id="signup-button">
-    Create Account
-  </button>
+        $("authPanel").classList.toggle("hidden", !!user);
+        $("uploadPanel").classList.toggle("hidden", !user);
+        $("logoutBtn").classList.toggle("hidden", !user);
 
-  <p id="signup-message" role="status"></p>
-</form>
+        return user;
+      }
 
-<script>
-document
-  .getElementById("signup-form")
-  .addEventListener("submit", async function (event) {
-    event.preventDefault();
+      async function signUp() {
+        const email = $("email").value.trim();
+        const password = $("password").value;
 
-    const email = document
-      .getElementById("signup-email").value.trim();
+        if (!email || password.length < 6) {
+          setStatus("Enter a valid email and a password of at least 6 characters.");
+          return;
+        }
 
-    const password = document
-      .getElementById("signup-password").value;
+        const button = $("signupBtn");
+        setBusy(button, true, "Creating account...");
 
-    const message = document.getElementById("signup-message");
-    const button = document.getElementById("signup-button");
+        try {
+          const { data, error } = await db.auth.signUp({
+            email,
+            password
+          });
 
-    button.disabled = true;
-    message.textContent = "Creating your account...";
+          if (error) throw error;
 
-    try {
-      const { data, error } = await supabase.auth.signUp({
-        email: email,
-        password: password
+          if (data.session) {
+            setStatus("Account created and signed in.");
+          } else {
+            setStatus(
+              "Account request submitted. Check your email to confirm your account, then sign in."
+            );
+          }
+
+          await updateSessionUI();
+        } catch (error) {
+          showError("Sign-up failed", error);
+        } finally {
+          setBusy(button, false);
+        }
+      }
+
+      async function signIn(event) {
+        event.preventDefault();
+
+        const email = $("email").value.trim();
+        const password = $("password").value;
+        const button = $("loginBtn");
+
+        setBusy(button, true, "Signing in...");
+
+        try {
+          const { error } = await db.auth.signInWithPassword({
+            email,
+            password
+          });
+
+          if (error) throw error;
+
+          setStatus("You are signed in.");
+          await updateSessionUI();
+          await loadFeed();
+        } catch (error) {
+          showError("Sign-in failed", error);
+        } finally {
+          setBusy(button, false);
+        }
+      }
+
+      async function signOut() {
+        try {
+          const { error } = await db.auth.signOut();
+          if (error) throw error;
+
+          setStatus("You have signed out.");
+          await updateSessionUI();
+        } catch (error) {
+          showError("Could not sign out", error);
+        }
+      }
+
+      async function uploadVideo(event) {
+        event.preventDefault();
+
+        const button = $("uploadBtn");
+        const file = $("videoFile").files[0];
+        const title = $("videoTitle").value.trim();
+
+        if (!file) {
+          setStatus("Please choose a video first.");
+          return;
+        }
+
+        if (!file.type.startsWith("video/")) {
+          setStatus("Please select a valid video file.");
+          return;
+        }
+
+        if (file.size > MAX_FILE_SIZE) {
+          setStatus("This video is over 50 MB. Choose a smaller file.");
+          return;
+        }
+
+        setBusy(button, true, "Uploading video...");
+        setStatus("Checking your account...");
+
+        let uploadedPath = null;
+
+        try {
+          const { data: sessionData, error: sessionError } =
+            await db.auth.getSession();
+
+          if (sessionError) throw sessionError;
+
+          const user = sessionData.session?.user;
+
+          if (!user) {
+            throw new Error("Please sign in before uploading.");
+          }
+
+          const safeName = file.name
+            .replace(/[^a-zA-Z0-9._-]/g, "_")
+            .slice(-100);
+
+          uploadedPath =
+            user.id + "/" + Date.now() + "-" + safeName;
+
+          setStatus("Uploading video file...");
+
+          const { error: storageError } = await db.storage
+            .from(BUCKET)
+            .upload(uploadedPath, file, {
+              cacheControl: "3600",
+              contentType: file.type,
+              upsert: false
+            });
+
+          if (storageError) throw storageError;
+
+          const { data: urlData } = db.storage
+            .from(BUCKET)
+            .getPublicUrl(uploadedPath);
+
+          const publicUrl = urlData?.publicUrl;
+
+          if (!publicUrl) {
+            throw new Error("Could not create the video URL.");
+          }
+
+          setStatus("Saving video details...");
+
+          const { error: insertError } = await db
+            .from("videos")
+            .insert({
+              user_id: user.id,
+              title: title || file.name,
+              video_url: publicUrl,
+              is_public: true
+            });
+
+          if (insertError) {
+            console.error("Video record insert failed:", insertError);
+            throw new Error(
+              "The file uploaded, but saving its database record failed. " +
+              insertError.message
+            );
+          }
+
+          $("uploadForm").reset();
+          setStatus("Video uploaded successfully!");
+          await loadFeed();
+
+        } catch (error) {
+          showError("Upload failed", error);
+        } finally {
+          setBusy(button, false);
+        }
+      }
+
+      function makeVideoCard(video) {
+        const card = document.createElement("article");
+        card.className = "video-card";
+
+        const title = document.createElement("div");
+        title.className = "video-title";
+        title.textContent = video.title || "Untitled video";
+
+        const player = document.createElement("video");
+        player.controls = true;
+        player.playsInline = true;
+        player.preload = "metadata";
+        player.src = video.video_url;
+
+        const date = document.createElement("div");
+        date.className = "video-date";
+        date.textContent = video.created_at
+          ? new Date(video.created_at).toLocaleString()
+          : "";
+
+        player.addEventListener("error", () => {
+          date.textContent =
+            "This video could not play. Check the storage URL and file access.";
+        });
+
+        card.append(title, player, date);
+        return card;
+      }
+
+      async function loadFeed() {
+        const feed = $("feed");
+        feed.replaceChildren();
+
+        const loading = document.createElement("p");
+        loading.className = "muted";
+        loading.textContent = "Loading videos...";
+        feed.appendChild(loading);
+
+        try {
+          const { data, error } = await db
+            .from("videos")
+            .select("id,title,video_url,created_at")
+            .eq("is_public", true)
+            .order("created_at", { ascending: false })
+            .limit(30);
+
+          if (error) throw error;
+
+          feed.replaceChildren();
+
+          if (!data || data.length === 0) {
+            const empty = document.createElement("p");
+            empty.className = "muted";
+            empty.textContent = "No public videos yet. Be the first to upload!";
+            feed.appendChild(empty);
+            return;
+          }
+
+          data.forEach((video) => {
+            if (video.video_url) {
+              feed.appendChild(makeVideoCard(video));
+            }
+          });
+
+        } catch (error) {
+          feed.replaceChildren();
+
+          const message = document.createElement("p");
+          message.className = "muted";
+          message.textContent =
+            "Could not load videos: " + (error?.message || "Unknown error");
+
+          feed.appendChild(message);
+          console.error("Feed loading error:", error);
+        }
+      }
+
+      $("authForm").addEventListener("submit", signIn);
+      $("signupBtn").addEventListener("click", signUp);
+      $("logoutBtn").addEventListener("click", signOut);
+      $("uploadForm").addEventListener("submit", uploadVideo);
+      $("refreshBtn").addEventListener("click", loadFeed);
+
+      db.auth.onAuthStateChange(() => {
+        updateSessionUI();
       });
 
-      if (error) throw error;
-
-      message.textContent = data.session
-        ? "Welcome to NaijaClips! Your account is saved."
-        : "Signup submitted! Check your email to confirm your account.";
-
-      document.getElementById("signup-password").value = "";
-    } catch (error) {
-      message.textContent = "Signup failed: " + error.message;
-    } finally {
-      button.disabled = false;
-    }
-  });
-</script>
+      updateSessionUI();
+      loadFeed();
+    })();
+  </script>
+</body>
+</html>
